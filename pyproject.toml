@@ -1,0 +1,28 @@
+[project]
+name = "taskwarrior-mcp"
+version = "0.1.0"
+description = "MCP server exposing a synced Taskwarrior replica behind single-user OAuth"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "python-multipart>=0.0.9",
+    "boto3>=1.44.23",
+    "mcp[cli]>=2.3.0",
+    "uvicorn>=0.56.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["taskwarrior_mcp"]
+
+[project.scripts]
+taskwarrior-mcp = "taskwarrior_mcp.__main__:main"
