@@ -4,6 +4,6 @@
 # mirror Timewarrior's data files (task start/stop drive timew through its hook).
 if [ -n "$(head -c1)" ]; then
   ( /opt/homebrew/bin/task rc.verbose=nothing rc.hooks=0 sync >/dev/null 2>>/tmp/taskwarrior-sync.log & )
-  ( "$HOME/projects/taskwarrior-mcp/deploy/mac/timew-s3-sync.sh" >/dev/null 2>>/tmp/taskwarrior-sync.log & )
+  ( "$HOME/projects/taskwarrior-mcp/deploy/mac/timew-s3-sync.sh" push >/dev/null 2>>/tmp/taskwarrior-sync.log & )
 fi
 exit 0

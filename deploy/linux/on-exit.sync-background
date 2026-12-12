@@ -1,0 +1,9 @@
+#!/bin/sh
+# Taskwarrior on-exit hook: after a command that changed tasks, push to the sync
+# bucket in the background so other replicas (the MCP server) see it at once, and
+# mirror Timewarrior's data files (task start/stop drive timew through its hook).
+if [ -n "$(head -c1)" ]; then
+  ( task rc.verbose=nothing rc.hooks=0 sync >/dev/null 2>>/tmp/taskwarrior-sync.log & )
+  ( "$HOME/projects/taskwarrior-mcp/deploy/linux/timew-s3-sync.sh" push >/dev/null 2>>/tmp/taskwarrior-sync.log & )
+fi
+exit 0

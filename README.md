@@ -29,10 +29,15 @@ instances. Hooks are disabled; Timewarrior tracking stays on the Mac.
 
 The Mac tracks time with Timewarrior through Taskwarrior's stock
 `on-modify.timewarrior` hook. Timewarrior has no sync of its own, so the Mac
-mirrors `~/.timewarrior/data/*.data` (minus `undo.data`) to the `timewarrior/`
-prefix of the same bucket with `deploy/mac/timew-s3-sync.sh`, called in the
-background by the `on-exit.sync-background` hook (a copy of that hook is in
-`deploy/mac/`). TaskChampion only ever lists the `v-` and `s-` prefixes and
+mirrors `~/.timewarrior/data/*.data` (minus `undo.data`) through the
+`timewarrior/` prefix of the same bucket with `deploy/mac/timew-s3-sync.sh`:
+the `on-launch.sync` hook pulls before every `task` command and the
+`on-exit.sync-background` hook pushes after writes (copies of both hooks are in
+`deploy/mac/`). Every machine does the same, so `task start` on one laptop and
+`task stop` on another close the same interval; the only rule is not to track
+on two machines at the same moment, since Timewarrior cannot merge overlapping
+edits and the last push wins. `deploy/linux/` holds the Linux equivalents and
+setup steps. TaskChampion only ever lists the `v-` and `s-` prefixes and
 reads `latest` and `salt`, so a foreign prefix in the bucket is ignored by
 `task sync`; this was checked against the 3.2 source and against the live bucket.
 

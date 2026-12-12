@@ -1,0 +1,14 @@
+# systemd user path unit: mirror ~/.timewarrior/data to the bucket when it changes,
+# catching `timew` commands run by hand (task start/stop go through the Taskwarrior hooks).
+# Install:  cp deploy/linux/timew-s3-sync.* ~/.config/systemd/user/
+#           systemctl --user daemon-reload && systemctl --user enable --now timew-s3-sync.path
+[Unit]
+Description=Mirror Timewarrior data to S3 on change
+
+[Path]
+PathChanged=%h/.timewarrior/data
+TriggerLimitIntervalSec=10s
+TriggerLimitBurst=1
+
+[Install]
+WantedBy=default.target

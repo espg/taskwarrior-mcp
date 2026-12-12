@@ -8,7 +8,7 @@
                 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.rocktalus.timew-s3-sync.plist -->
   <key>Label</key><string>com.rocktalus.timew-s3-sync</string>
   <key>ProgramArguments</key>
-  <array><string>/Users/espg/projects/taskwarrior-mcp/deploy/mac/timew-s3-sync.sh</string></array>
+  <array><string>/Users/espg/projects/taskwarrior-mcp/deploy/mac/timew-s3-sync.sh</string><string>push</string></array>
   <key>WatchPaths</key>
   <array><string>/Users/espg/.timewarrior/data</string></array>
   <key>ThrottleInterval</key><integer>10</integer>

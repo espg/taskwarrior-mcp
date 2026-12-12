@@ -1,0 +1,8 @@
+#!/bin/sh
+# Taskwarrior on-launch hook: pull from the sync bucket before every command so
+# the list is always current (about 0.6 s), and pull the Timewarrior mirror so a
+# task start/stop here records time on top of what other machines tracked.
+# Failures (offline) never block the command.
+/opt/homebrew/bin/task rc.verbose=nothing rc.hooks=0 sync >/dev/null 2>>/tmp/taskwarrior-sync.log || true
+"$HOME/projects/taskwarrior-mcp/deploy/mac/timew-s3-sync.sh" pull >/dev/null 2>>/tmp/taskwarrior-sync.log || true
+exit 0

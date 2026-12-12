@@ -1,0 +1,7 @@
+[Unit]
+Description=Push Timewarrior data to S3
+
+[Service]
+Type=oneshot
+ExecStart=%h/projects/taskwarrior-mcp/deploy/linux/timew-s3-sync.sh push
+StandardError=append:/tmp/taskwarrior-sync.log
