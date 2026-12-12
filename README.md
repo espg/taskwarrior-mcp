@@ -31,9 +31,11 @@ The Mac tracks time with Timewarrior through Taskwarrior's stock
 `on-modify.timewarrior` hook. Timewarrior has no sync of its own, so the Mac
 mirrors `~/.timewarrior/data/*.data` (minus `undo.data`) through the
 `timewarrior/` prefix of the same bucket with `deploy/mac/timew-s3-sync.sh`:
-the `on-launch.sync` hook pulls before every `task` command and the
-`on-exit.sync-background` hook pushes after writes (copies of both hooks are in
-`deploy/mac/`). Every machine does the same, so `task start` on one laptop and
+the `on-modify.timew-pull` hook pulls when a task is started or stopped (it
+sorts just before the stock `on-modify.timewarrior` hook, so the pull lands
+first) and the `on-exit.sync-background` hook pushes after writes (copies of
+the hooks are in `deploy/mac/`). Plain `task` commands pay nothing for the
+mirror. Every machine does the same, so `task start` on one laptop and
 `task stop` on another close the same interval; the only rule is not to track
 on two machines at the same moment, since Timewarrior cannot merge overlapping
 edits and the last push wins. `deploy/linux/` holds the Linux equivalents and

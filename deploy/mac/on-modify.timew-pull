@@ -1,0 +1,14 @@
+#!/bin/sh
+# Taskwarrior on-modify hook: when a task is started or stopped, pull the
+# Timewarrior mirror from the bucket first, so the on-modify.timewarrior hook
+# (which sorts after this one and runs next) acts on what other machines tracked.
+# Any other modification passes straight through. Failures never block the command.
+read -r old
+read -r new
+printf '%s\n' "$new"
+case "$old" in *'"start":'*) os=1 ;; *) os=0 ;; esac
+case "$new" in *'"start":'*) ns=1 ;; *) ns=0 ;; esac
+if [ "$os" != "$ns" ]; then
+  "$HOME/projects/taskwarrior-mcp/deploy/mac/timew-s3-sync.sh" pull >/dev/null 2>>/tmp/taskwarrior-sync.log || true
+fi
+exit 0
