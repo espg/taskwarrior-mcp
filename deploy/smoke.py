@@ -46,6 +46,7 @@ if not res.get("isError"):
     uuid = json.loads(text)["uuid"]
 call("tw_list", {"filter": "+admin"}, 2)
 call("tw_report", {"report": "burndown.weekly"}, 3)
+call("tw_time_summary", {"range": ":month"}, 5)
 if uuid:
     call("tw_delete", {"tasks": f"uuid:{uuid}"}, 4)
 if meta.get("revocation_endpoint"):

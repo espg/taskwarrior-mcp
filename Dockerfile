@@ -15,7 +15,8 @@ RUN curl -fsSL -o task.tar.gz https://github.com/GothenburgBitFactory/taskwarrio
 # so the same image also runs anywhere with `docker run -p 8080:8080`.
 FROM python:3.12-slim-bookworm
 COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:0.9.1 /lambda-adapter /opt/extensions/lambda-adapter
-RUN apt-get update && apt-get install -y --no-install-recommends libuuid1 ca-certificates \
+# timewarrior from Debian bookworm is 1.4.3, the same release as the Mac's; tzdata so TZ works.
+RUN apt-get update && apt-get install -y --no-install-recommends libuuid1 ca-certificates timewarrior tzdata \
  && rm -rf /var/lib/apt/lists/* && useradd -r -u 10001 app
 COPY --from=taskbuild /usr/local/bin/task /usr/local/bin/task
 COPY --from=taskbuild /src/doc/rc /usr/local/share/doc/task/rc
@@ -25,7 +26,7 @@ COPY pyproject.toml uv.lock README.md ./
 COPY taskwarrior_mcp ./taskwarrior_mcp
 RUN pip install --no-cache-dir . && rm -rf /root/.cache
 USER app
-ENV PORT=8080 HOST=0.0.0.0 TW_DATA_DIR=/tmp/taskwarrior-mcp HOME=/tmp \
+ENV PORT=8080 HOST=0.0.0.0 TW_DATA_DIR=/tmp/taskwarrior-mcp HOME=/tmp TZ=America/Los_Angeles \
     AWS_LWA_READINESS_CHECK_PATH=/health AWS_LWA_PORT=8080 PYTHONUNBUFFERED=1
 EXPOSE 8080
 CMD ["python", "-m", "taskwarrior_mcp", "serve"]

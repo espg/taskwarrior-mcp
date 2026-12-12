@@ -14,6 +14,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
 from .auth import SCOPE, SingleUserProvider, store_from_env
+from .timew import Timewarrior
 from .tw import Taskwarrior
 
 REPORTS = {
@@ -31,6 +32,8 @@ Dates accept Taskwarrior forms: 2026-12-15, tomorrow, eow, monday, 3d.
 Custom attributes on this instance: priority (H/M/L), brainpower (H/M/L),
 estimate (number), reviewed (date). Tags double as GTD contexts
 (job, home, admin, write, code, read, social, train).
+Time tracking (Timewarrior) is read-only here: tw_time_summary and tw_time_tags
+report what the Mac tracked; starting and stopping tasks records time on the Mac only.
 """
 
 
@@ -41,6 +44,15 @@ def _tw() -> Taskwarrior:
     except NameError:
         _TW = Taskwarrior()
         return _TW
+
+
+def _timew() -> Timewarrior:
+    global _TIMEW
+    try:
+        return _TIMEW
+    except NameError:
+        _TIMEW = Timewarrior()
+        return _TIMEW
 
 
 def build_server() -> MCPServer:
@@ -160,6 +172,21 @@ def build_server() -> MCPServer:
     def tw_sync() -> str:
         """Force a sync with the shared store now (reads and writes already sync automatically)."""
         return _tw().sync(force=True)
+
+    @server.tool()
+    def tw_time_summary(
+        range: Annotated[str, Field(description="Timewarrior range: a hint like :day, :week, :lastweek, :month, :quarter, :year, or 'YYYY-MM-DD - YYYY-MM-DD'")] = ":week",
+        tags: Annotated[list[str] | None, Field(description="Only intervals carrying all of these tags")] = None,
+    ) -> str:
+        """Timewarrior summary of tracked time (intervals with ids, tags, start, end, totals). Read-only."""
+        return _timew().summary(range, tags)
+
+    @server.tool()
+    def tw_time_tags(
+        range: Annotated[str, Field(description="Optional Timewarrior range to limit the tags to, e.g. :month")] = "",
+    ) -> str:
+        """Tags used in tracked time, optionally within a range. Read-only."""
+        return _timew().tags(range)
 
     @server.resource("taskwarrior://burndown/weekly", mime_type="text/plain")
     def burndown_weekly() -> str:

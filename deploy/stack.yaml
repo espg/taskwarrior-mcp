@@ -25,6 +25,10 @@ Parameters:
   ReservedConcurrency:
     Type: Number
     Default: 2
+  TimeZone:
+    Type: String
+    Default: America/Los_Angeles
+    Description: Zone for Timewarrior day/week boundaries; should match the Mac's.
 
 Conditions:
   HasImage: !Not [!Equals [!Ref ImageDigest, ""]]
@@ -102,6 +106,8 @@ Resources:
           TW_SYNC_REGION: !Ref AWS::Region
           TW_SYNC_ENCRYPTION_SECRET: !Ref EncryptionSecret
           TW_DATA_DIR: /tmp/taskwarrior-mcp
+          TW_TIME_PREFIX: timewarrior/
+          TZ: !Ref TimeZone
           MCP_TOKEN_TABLE: !Ref TokenTable
           MCP_LOGIN_PASSWORD_HASH: !Ref LoginPasswordHash
           MCP_REQUIRE_AUTH: "1"
