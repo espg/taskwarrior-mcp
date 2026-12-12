@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Mirror ~/.timewarrior/data to the sync bucket whenever a file there changes,
+       so `timew` commands run by hand (not via task start/stop) reach the MCP server.
+       Install: cp deploy/mac/com.rocktalus.timew-s3-sync.plist ~/Library/LaunchAgents/
+                launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.rocktalus.timew-s3-sync.plist -->
+  <key>Label</key><string>com.rocktalus.timew-s3-sync</string>
+  <key>ProgramArguments</key>
+  <array><string>/Users/espg/projects/taskwarrior-mcp/deploy/mac/timew-s3-sync.sh</string></array>
+  <key>WatchPaths</key>
+  <array><string>/Users/espg/.timewarrior/data</string></array>
+  <key>ThrottleInterval</key><integer>10</integer>
+  <key>RunAtLoad</key><false/>
+  <key>StandardErrorPath</key><string>/tmp/taskwarrior-sync.log</string>
+  <key>StandardOutPath</key><string>/dev/null</string>
+  <key>EnvironmentVariables</key>
+  <dict><key>HOME</key><string>/Users/espg</string><key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin</string></dict>
+</dict>
+</plist>

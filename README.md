@@ -45,7 +45,17 @@ image sets day and week boundaries; keep it equal to the Mac's zone
 (`TimeZone` stack parameter).
 
 Changes made with `timew` directly on the Mac (not via `task start`/`stop`)
-reach the bucket on the next Taskwarrior write, or run the mirror script by hand.
+are caught by a launchd agent, `deploy/mac/com.rocktalus.timew-s3-sync.plist`,
+whose `WatchPaths` entry on `~/.timewarrior/data` runs the same mirror script
+(throttled to once per 10 s). Install it with:
+
+```bash
+cp deploy/mac/com.rocktalus.timew-s3-sync.plist ~/Library/LaunchAgents/
+```
+
+```bash
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.rocktalus.timew-s3-sync.plist
+```
 
 ## Configuration (environment)
 
