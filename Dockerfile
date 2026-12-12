@@ -25,7 +25,7 @@ COPY pyproject.toml uv.lock README.md ./
 COPY taskwarrior_mcp ./taskwarrior_mcp
 RUN pip install --no-cache-dir . && rm -rf /root/.cache
 USER app
-ENV PORT=8080 HOST=0.0.0.0 TW_DATA_DIR=/tmp/taskwarrior-mcp \
+ENV PORT=8080 HOST=0.0.0.0 TW_DATA_DIR=/tmp/taskwarrior-mcp HOME=/tmp \
     AWS_LWA_READINESS_CHECK_PATH=/health AWS_LWA_PORT=8080 PYTHONUNBUFFERED=1
 EXPOSE 8080
 CMD ["python", "-m", "taskwarrior_mcp", "serve"]

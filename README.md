@@ -58,20 +58,41 @@ export TW_SYNC_ENCRYPTION_SECRET="$(grep '^sync.encryption_secret=' ~/.config/ta
 ALARM_EMAIL=you@example.com deploy/deploy.sh
 ```
 
-The script builds the image with podman (Taskwarrior 3.6 is compiled from
-source, since no Linux binaries are published), pushes it to ECR, and creates
-or updates: a DynamoDB table with TTL, an IAM role limited to the bucket, the
-table and CloudWatch logs, the Lambda function (arm64, 512 MB), a public
-Function URL, a reserved concurrency of 2 so a flood can't scale the bill, and
-a $2 billing alarm. It prints the connector URL at the end.
+Everything is a CloudFormation stack (`deploy/stack.yaml`), so teardown is
+`deploy/teardown.sh`. The script runs the stack in three passes: the ECR
+repository alone, then the function once the image is pushed, then once more
+to put the Function URL into the function's own environment (OAuth needs its
+public URL, and CloudFormation cannot reference a resource from inside itself).
+The image is built with podman; Taskwarrior 3.6 is compiled from source since
+no Linux binaries are published.
 
-Rerun it after code changes; only the image and configuration are updated.
+The stack holds: ECR repository, DynamoDB token table with TTL, log group with
+14-day retention, an IAM role limited to the sync bucket, the table and that log
+group, the Lambda function (arm64, 512 MB, reserved concurrency 2 so a flood
+cannot scale the bill), a public Function URL and its two invoke permissions.
+With `ALARM_EMAIL` set, a second stack in us-east-1 adds a $2 estimated-charges
+alarm. Billing metrics only exist in that region.
+
+The sync bucket is deliberately outside the stack: it holds the data.
+
+Rerun `deploy/deploy.sh` after code changes.
 
 ## Connecting Claude
 
 Add a custom connector with the printed `.../mcp` URL. Claude discovers the
 OAuth metadata, registers itself, and opens the sign-in page; enter the
 password once. Tokens last an hour and refresh for 90 days.
+
+## Adding another machine
+
+1. Install Taskwarrior 3.6 or newer.
+2. Copy `~/.taskrc` (no secrets in it) and create `~/.config/task/sync.rc`
+   (mode 600) with `sync.aws.bucket`, `sync.aws.region`,
+   `sync.aws.access_key_id`, `sync.aws.secret_access_key` and
+   `sync.encryption_secret`. Mint a separate bucket-only IAM key per machine.
+3. Run `task sync` once: the whole list comes down from the bucket.
+4. Optionally copy the `on-launch.sync` and `on-exit.sync-background` hooks.
+   Set `recurrence=0` on all but one machine, or recurring tasks duplicate.
 
 ## Security notes
 

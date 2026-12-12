@@ -95,6 +95,8 @@ class Taskwarrior:
     def run(self, *args: str, timeout: float = 60, check: bool = True) -> str:
         self.ensure_ready()
         env = {**os.environ, "TASKRC": str(self.rc_path), "TASKDATA": str(self.data_dir / "data"), "TERM": "dumb"}
+        # Taskwarrior segfaults when HOME is unset (Lambda runs as a user with no home).
+        env.setdefault("HOME", str(self.data_dir))
         cmd = [self.task_bin, *args]
         with self._lock:
             p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env)

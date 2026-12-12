@@ -61,6 +61,9 @@ def build_server() -> MCPServer:
         )
     elif public_url or pw_hash:
         raise SystemExit("Set both MCP_PUBLIC_URL and MCP_LOGIN_PASSWORD_HASH, or neither (no auth, local only)")
+    if provider is None and os.environ.get("MCP_REQUIRE_AUTH"):
+        # Deployed but not yet told its public URL: never serve unauthenticated.
+        raise SystemExit("MCP_REQUIRE_AUTH is set but MCP_PUBLIC_URL is empty; refusing to start without OAuth")
 
     server = MCPServer(
         name="taskwarrior",

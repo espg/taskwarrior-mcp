@@ -1,0 +1,141 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Taskwarrior MCP server on Lambda (image, role, token table, public URL, concurrency cap).
+
+Parameters:
+  ImageDigest:
+    Type: String
+    Default: ""
+    Description: sha256 digest of the pushed image. Empty on the first pass, which only creates the ECR repository.
+  PublicUrl:
+    Type: String
+    Default: ""
+    Description: The Function URL, known after the second pass. Enables OAuth when set.
+  SyncBucket:
+    Type: String
+    Default: rock-task-lus
+  EncryptionSecret:
+    Type: String
+    NoEcho: true
+  LoginPasswordHash:
+    Type: String
+    NoEcho: true
+  MemoryMB:
+    Type: Number
+    Default: 512
+  ReservedConcurrency:
+    Type: Number
+    Default: 2
+
+Conditions:
+  HasImage: !Not [!Equals [!Ref ImageDigest, ""]]
+  HasUrl: !Not [!Equals [!Ref PublicUrl, ""]]
+
+Resources:
+  Repository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: !Ref AWS::StackName
+      EmptyOnDelete: true
+      ImageScanningConfiguration: { ScanOnPush: true }
+
+  TokenTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-tokens"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: pk, AttributeType: S }]
+      KeySchema: [{ AttributeName: pk, KeyType: HASH }]
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}"
+      RetentionInDays: 14
+
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${AWS::StackName}-role"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: access
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt LogGroup.Arn
+              - Effect: Allow
+                Action: [s3:ListBucket, s3:GetBucketLocation]
+                Resource: !Sub "arn:aws:s3:::${SyncBucket}"
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource: !Sub "arn:aws:s3:::${SyncBucket}/*"
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem]
+                Resource: !GetAtt TokenTable.Arn
+
+  Function:
+    Type: AWS::Lambda::Function
+    Condition: HasImage
+    DependsOn: LogGroup
+    Properties:
+      FunctionName: !Ref AWS::StackName
+      PackageType: Image
+      Code:
+        ImageUri: !Sub "${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/${Repository}@${ImageDigest}"
+      Role: !GetAtt Role.Arn
+      Architectures: [arm64]
+      MemorySize: !Ref MemoryMB
+      Timeout: 60
+      EphemeralStorage: { Size: 512 }
+      ReservedConcurrentExecutions: !Ref ReservedConcurrency
+      Environment:
+        Variables:
+          TW_SYNC_BUCKET: !Ref SyncBucket
+          TW_SYNC_REGION: !Ref AWS::Region
+          TW_SYNC_ENCRYPTION_SECRET: !Ref EncryptionSecret
+          TW_DATA_DIR: /tmp/taskwarrior-mcp
+          MCP_TOKEN_TABLE: !Ref TokenTable
+          MCP_LOGIN_PASSWORD_HASH: !Ref LoginPasswordHash
+          MCP_REQUIRE_AUTH: "1"
+          MCP_PUBLIC_URL: !If [HasUrl, !Ref PublicUrl, !Ref AWS::NoValue]
+          AWS_LWA_READINESS_CHECK_PATH: /health
+
+  Url:
+    Type: AWS::Lambda::Url
+    Condition: HasImage
+    Properties:
+      TargetFunctionArn: !GetAtt Function.Arn
+      AuthType: NONE
+
+  UrlPermission:
+    Type: AWS::Lambda::Permission
+    Condition: HasImage
+    Properties:
+      FunctionName: !Ref Function
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+
+  InvokePermission:
+    Type: AWS::Lambda::Permission
+    Condition: HasImage
+    Properties:
+      FunctionName: !Ref Function
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
+Outputs:
+  RepositoryUri:
+    Value: !Sub "${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/${Repository}"
+  FunctionUrl:
+    Condition: HasImage
+    Value: !GetAtt Url.FunctionUrl
